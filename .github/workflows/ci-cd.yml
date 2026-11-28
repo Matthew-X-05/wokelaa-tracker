@@ -93,3 +93,35 @@ jobs:
       - name: Status container
         if: always()
         run: docker compose ps
+
+  deploy-k8s:
+    name: CD - Deploy ke Kubernetes
+    needs: push
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cek koneksi ke cluster
+        run: |
+          kubectl config current-context
+          kubectl get nodes
+
+      - name: Terapkan manifest dasar
+        run: |
+          kubectl apply -f k8s/namespace.yaml
+          kubectl apply -f k8s/configmap.yaml
+          kubectl apply -f k8s/db.yaml
+          kubectl apply -f k8s/hpa.yaml
+
+      - name: Update image aplikasi (rolling update)
+        run: kubectl set image deployment/app flask=matthewrivandy/wokelaa-tracker-app:${{ github.sha }} -n wokelaa
+
+      - name: Tunggu rollout selesai
+        run: kubectl rollout status deployment/app -n wokelaa --timeout=180s
+
+      - name: Status akhir
+        if: always()
+        run: |
+          kubectl get pods -n wokelaa
+          kubectl get hpa -n wokelaa
