@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: wokelaa-config
+  namespace: wokelaa
+data:
+  MYSQL_DATABASE: tracker_tugas
+  MYSQL_USER: wokelaa
+  DB_HOST: db
+  DB_NAME: tracker_tugas
+  DB_USER: wokelaa
