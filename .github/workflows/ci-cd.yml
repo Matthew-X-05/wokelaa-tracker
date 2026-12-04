@@ -118,7 +118,7 @@ jobs:
         run: kubectl set image deployment/app flask=matthewrivandy/wokelaa-tracker-app:${{ github.sha }} -n wokelaa
 
       - name: Tunggu rollout selesai
-        run: kubectl rollout status deployment/app -n wokelaa --timeout=180s
+        run: kubectl rollout status deployment/app -n wokelaa --timeout=600s
 
       - name: Status akhir
         if: always()
