@@ -70,6 +70,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
   <a class="nav" href="{{ url_for('tugas_list') }}">Tugas</a>
   <a class="nav" href="{{ url_for('master_list', tabel='anggota') }}">Anggota</a>
   <a class="nav" href="{{ url_for('master_list', tabel='matkul') }}">Mata kuliah</a>
+  <a class="nav" href="http://localhost:3000" target="_blank">Monitoring</a>
 </header>
 <main>
 {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="msg {{ cat }}">{{ m }}</div>{% endfor %}{% endwith %}
