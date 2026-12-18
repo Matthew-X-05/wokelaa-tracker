@@ -55,45 +55,7 @@ jobs:
             ${{ env.IMAGE }}:latest
             ${{ env.IMAGE }}:${{ github.sha }}
 
-  # ---------- CD 2: deploy image dari Docker Hub + smoke test ----------
-  deploy:
-    name: CD - Deploy container dan smoke test
-    needs: push
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Buat file .env untuk deploy
-        run: |
-          cat > .env <<'ENVEOF'
-          MYSQL_ROOT_PASSWORD=ci_root_pass
-          MYSQL_DATABASE=wokelaa
-          MYSQL_USER=wokelaa_user
-          MYSQL_PASSWORD=ci_user_pass
-          SECRET_KEY=ci_secret_key
-          ENVEOF
-
-      - name: Pull image terbaru dari Docker Hub
-        run: docker compose pull app
-
-      - name: Jalankan semua container
-        run: docker compose up -d --no-build
-
-      - name: Smoke test (tunggu app merespons)
-        run: |
-          for i in $(seq 1 30); do
-            if curl -fs http://localhost:5000/tugas > /dev/null; then
-              echo "App berjalan dengan baik"; exit 0
-            fi
-            echo "Menunggu app... ($i/30)"; sleep 5
-          done
-          docker compose logs
-          exit 1
-
-      - name: Status container
-        if: always()
-        run: docker compose ps
-
+  # ---------- CD 2: deploy ke Kubernetes (self-hosted runner) ----------
   deploy-k8s:
     name: CD - Deploy ke Kubernetes
     needs: push
@@ -114,8 +76,9 @@ jobs:
           kubectl apply -f k8s/db.yaml
           kubectl apply -f k8s/hpa.yaml
 
-      - name: Update image aplikasi (rolling update)
-        run: kubectl set image deployment/app flask=matthewrivandy/wokelaa-tracker-app:${{ github.sha }} -n wokelaa
+      - name: Deploy aplikasi dengan image commit ini (rolling update)
+        run: |
+          (Get-Content k8s/app.yaml -Raw) -replace 'wokelaa-tracker-app:latest', 'wokelaa-tracker-app:${{ github.sha }}' | kubectl apply -f -
 
       - name: Tunggu rollout selesai
         run: kubectl rollout status deployment/app -n wokelaa --timeout=600s
